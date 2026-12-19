@@ -24,7 +24,7 @@ ml = [
   "shap>=0.45",
 ]
 db = ["psycopg[binary]>=3.1", "pgvector>=0.3"]
-dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.5"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.5", "lightgbm>=4.3"]
 
 [project.scripts]
 cme = "creator_match.cli:main"
