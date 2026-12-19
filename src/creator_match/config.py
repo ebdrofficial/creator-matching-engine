@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://cme:cme@localhost:5432/cme"
     text_model: str = "BAAI/bge-small-en-v1.5"
     rrf_k: int = 60
+    half_life_days: float = 180
+    use_pgvector: bool = True
 
 
 settings = Settings()
