@@ -5,7 +5,7 @@
 - **Source:** YouTube Data API v3 (official, free quota of 10,000 units/day). Instagram and TikTok are out of scope because their terms forbid scraping. The source interface is pluggable so they can be added through official APIs later.
 - **Seeding:** start from a hand-picked list of Muslim creators and expand through related channels and keyword searches (`search.list` costs 100 units, so the crawler keeps a quota budget).
 - **Async crawler:** `httpx.AsyncClient` with a token-bucket rate limiter, exponential backoff and ETag-based incremental refresh. Every API call is logged with its quota cost.
-- **Transcripts:** auto-captions where available. Whisper transcription as a fallback for a sample.
+- **Transcripts:** the official API only lets channel owners download captions, so v1 uses titles, descriptions and tags. Whisper transcription of a sample is a later option.
 - **Storage:** Postgres tables `creator`, `video`, `video_stats_snapshot` (a time series for growth features), `embedding`, `safety_label`, `brief`, `judgement`.
 
 ## 2. Representation (`creator_match.features`)

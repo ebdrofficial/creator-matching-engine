@@ -50,6 +50,9 @@ docker compose up -d db         # Postgres with pgvector
 pip install -e ".[dev]"
 pytest
 uvicorn creator_match.api.app:app --reload
+
+# collect creators (stays inside the free 10,000 units/day)
+cme crawl --seeds seeds.txt --query "modest fashion uk"
 ```
 
 ## Results

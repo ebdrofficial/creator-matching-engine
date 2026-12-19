@@ -10,6 +10,7 @@ class Creator(BaseModel):
     country: str | None = None
     subscriber_count: int | None = None
     video_count: int | None = None
+    uploads_playlist: str | None = None
 
 
 class Video(BaseModel):
@@ -17,6 +18,7 @@ class Video(BaseModel):
     channel_id: str
     title: str
     description: str = ""
+    tags: list[str] = []
     published_at: datetime
     thumbnail_url: str | None = None
     view_count: int | None = None
