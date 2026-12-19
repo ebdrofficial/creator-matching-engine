@@ -67,10 +67,25 @@ Corpus: 1,425 channels and 27,369 videos crawled on 19 Dec 2026 from 30 niche se
 | BM25 only | 0.435 [0.36, 0.51] | 0.694 [0.57, 0.81] | 0.820 | – |
 | Dense only (BGE-small) | 0.473 [0.40, 0.54] | 0.767 [0.65, 0.88] | 0.803 | 0.23 |
 | **Hybrid (RRF)** | **0.552 [0.48, 0.62]** | **0.775 [0.66, 0.88]** | 0.977 | **0.001** |
-| Hybrid + cross-encoder | – | – | – | – |
-| Full (LambdaMART) | – | – | – | – |
 
 Hybrid search improves NDCG@10 by **27%** over keyword search (p = 0.001). Neither keyword nor dense search alone is significantly better than the other: they fail on *different* briefs, which is why fusing them works.
+
+### Re-ranking (M4)
+
+The top 50 hybrid candidates per brief are re-ranked. Only about 40% of those candidates are in the labelled pool, so re-rankers are scored with **condensed** metrics: unjudged items are removed from every ranking before scoring (Sakai, SIGIR 2007). Otherwise any re-ranker that surfaces new candidates is penalised for it. LambdaMART results are **out-of-fold** (5-fold CV grouped by brief), so no brief is scored by a model that trained on it.
+
+| Re-ranker (condensed) | NDCG@10 | MRR | p vs hybrid |
+|---|---|---|---|
+| Hybrid (no re-ranking) | 0.552 [0.48, 0.62] | 0.775 [0.66, 0.88] | – |
+| Cross-encoder only (bge-reranker-base) | 0.501 [0.43, 0.56] | 0.770 [0.65, 0.88] | 0.90 |
+| LambdaMART, query features only | 0.536 [0.48, 0.59] | 0.889 [0.79, 0.97] | 0.69 |
+| LambdaMART, no cross-encoder | 0.686 [0.62, 0.75] | 0.937 [0.86, 1.00] | 0.003 |
+| **LambdaMART, full** | **0.721 [0.67, 0.77]** | **0.977 [0.93, 1.00]** | **<0.001** |
+
+**The full pipeline improves NDCG@10 by 31% over hybrid retrieval and 66% over keyword search.** What the ablations show:
+- **An off-the-shelf cross-encoder doesn't help on its own.** It was trained on web passages (MS MARCO-style relevance), where "is this text about the topic" is the question. Here, an abaya *shop* is on-topic but the wrong answer.
+- **Creator features do the heavy lifting.** Subscriber count, median views, engagement, first-person language in the bio and a shop/brand signal let the model tell creators from businesses. Query-only features get 0.536 and adding creator features gets 0.721.
+- **The cross-encoder adds value as a feature** (0.686 → 0.721), even though it hurts as a standalone ranker.
 
 *Caveats:* Recall@50 is computed over a top-10 pool, so it overstates absolute recall and is only meaningful as a comparison. Labels were AI-drafted and are being reviewed by hand. Common failure: shops and brands rank highly for product briefs (e.g. abaya stores for a modest-fashion brief). Fixing that is the job of the re-ranker in M4.
 
