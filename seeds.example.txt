@@ -1,0 +1,2 @@
+# One per line: channel URL, /channel/UC... id, or @handle
+https://www.youtube.com/@example_creator
