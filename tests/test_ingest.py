@@ -77,3 +77,16 @@ async def test_crawl_stops_cleanly_on_quota(tmp_path):
     engine = storage.get_engine(f"sqlite:///{tmp_path}/t.db")
     report = await crawl(make_client(quota=3), engine, IDS, videos_per_creator=5)
     assert report.stopped_on_quota
+
+
+async def test_key_sent_in_header_not_url():
+    seen = []
+
+    def spy(req):
+        seen.append(req)
+        return handler(req)
+
+    c = YouTubeClient("secret", QuotaBudget(10), transport=httpx.MockTransport(spy))
+    await c.channels([IDS[0]])
+    assert seen[0].headers["X-goog-api-key"] == "secret"
+    assert "secret" not in str(seen[0].url)

@@ -25,14 +25,18 @@ class YouTubeClient:
         max_retries: int = 4,
         backoff_base: float = 0.5,
     ):
-        if not api_key:
-            raise ValueError("YOUTUBE_API_KEY is not set")
-        self.api_key = api_key
+        # The key goes in the X-goog-api-key header rather than the URL, so it never
+        # appears in logged URLs. In the cloud sandbox the proxy injects the real key
+        # into this header, so a placeholder is enough there.
+        self.api_key = api_key or "injected-by-proxy"
         self.budget = budget
         self.bucket = bucket or TokenBucket(rate=5, capacity=10)
         self.max_retries = max_retries
         self.backoff_base = backoff_base
-        self.http = httpx.AsyncClient(base_url=API, transport=transport, timeout=20)
+        self.http = httpx.AsyncClient(
+            base_url=API, transport=transport, timeout=20,
+            headers={"X-goog-api-key": self.api_key},
+        )
 
     async def aclose(self) -> None:
         await self.http.aclose()
@@ -40,7 +44,7 @@ class YouTubeClient:
     async def _get(self, method: str, **params) -> dict:
         self.budget.charge(method)  # quota is spent even if the call errors
         path = "/" + method.split(".")[0]
-        params = {k: v for k, v in params.items() if v is not None} | {"key": self.api_key}
+        params = {k: v for k, v in params.items() if v is not None}
         for attempt in range(self.max_retries + 1):
             await self.bucket.acquire()
             resp = await self.http.get(path, params=params)
