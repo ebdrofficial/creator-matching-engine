@@ -84,7 +84,8 @@ def _eval(args) -> None:
         return
     qrels = harness.load_qrels(args.qrels)
     results = {m: harness.per_brief_scores(briefs, qrels, r) for m, r in systems.items()}
-    print(f"{len(qrels)} judged briefs")
+    n = len(next(iter(results.values()))["MRR"])
+    print(f"{n} briefs with at least one relevant creator")
     print(harness.report(results, baseline="bm25"))
 
 

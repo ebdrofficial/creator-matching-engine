@@ -60,15 +60,19 @@ cme search "modest-fashion brand, Ramadan collection, UK audience" --mode hybrid
 
 ## Results
 
-| Pipeline | NDCG@10 | MRR | Recall@50 |
-|---|---|---|---|
-| BM25 only | – | – | – |
-| Dense only | – | – | – |
-| Hybrid (RRF) | – | – | – |
-| Hybrid + cross-encoder | – | – | – |
-| Full (LambdaMART) | – | – | – |
+Corpus: 1,425 channels and 27,369 videos crawled on 19 Dec 2026 from 30 niche searches. Evaluation: 29 briefs × 606 pooled candidates, graded 0 to 3 (see [evalset/README.md](evalset/README.md)). Means with 95% bootstrap CIs, and a paired bootstrap p-value against BM25 on NDCG@10.
 
-*Filled in as each milestone lands.*
+| Pipeline | NDCG@10 | MRR | Recall@50 | p vs BM25 |
+|---|---|---|---|---|
+| BM25 only | 0.435 [0.36, 0.51] | 0.694 [0.57, 0.81] | 0.820 | – |
+| Dense only (BGE-small) | 0.473 [0.40, 0.54] | 0.767 [0.65, 0.88] | 0.803 | 0.23 |
+| **Hybrid (RRF)** | **0.552 [0.48, 0.62]** | **0.775 [0.66, 0.88]** | 0.977 | **0.001** |
+| Hybrid + cross-encoder | – | – | – | – |
+| Full (LambdaMART) | – | – | – | – |
+
+Hybrid search improves NDCG@10 by **27%** over keyword search (p = 0.001). Neither keyword nor dense search alone is significantly better than the other: they fail on *different* briefs, which is why fusing them works.
+
+*Caveats:* Recall@50 is computed over a top-10 pool, so it overstates absolute recall and is only meaningful as a comparison. Labels were AI-drafted and are being reviewed by hand. Common failure: shops and brands rank highly for product briefs (e.g. abaya stores for a modest-fashion brief). Fixing that is the job of the re-ranker in M4.
 
 ## License
 

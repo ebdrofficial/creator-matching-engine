@@ -42,3 +42,9 @@ def test_load_qrels_skips_blank(tmp_path):
     p = tmp_path / "q.csv"
     p.write_text("brief_id,channel_id,found_by,grade\nb1,a,s,3\nb1,b,s,\n")
     assert harness.load_qrels(p) == {"b1": {"a": 3.0}}
+
+
+def test_briefs_without_relevant_items_are_excluded():
+    scores = harness.per_brief_scores(
+        BRIEFS, {"b1": {"a": 3}, "b2": {"c": 0}}, lambda t: ["a"])
+    assert len(scores["MRR"]) == 1

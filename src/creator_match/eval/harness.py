@@ -60,7 +60,9 @@ def pool(briefs: Sequence[Brief], systems: dict[str, Ranker], depth: int = 20) -
 def per_brief_scores(
     briefs: Sequence[Brief], qrels: dict[str, dict[str, float]], ranker: Ranker
 ) -> dict[str, np.ndarray]:
-    judged = [b for b in briefs if b.id in qrels]
+    # Briefs with no relevant candidate at all carry no signal (every system scores 0),
+    # so they are excluded, as in standard TREC practice.
+    judged = [b for b in briefs if any(g > 0 for g in qrels.get(b.id, {}).values())]
     out: dict[str, list[float]] = {m: [] for m in METRICS}
     for b in judged:
         ranking = ranker(b.text)
