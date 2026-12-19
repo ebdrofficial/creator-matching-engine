@@ -95,7 +95,8 @@ def _search(args) -> None:
 
     engine, searcher = _build(args.db)
     with engine.connect() as conn:
-        titles = dict(conn.execute(select(storage.creator.c.channel_id, storage.creator.c.title)))
+        titles = {r[0]: r[1] for r in conn.execute(
+            select(storage.creator.c.channel_id, storage.creator.c.title))}
     for i, h in enumerate(searcher.search(args.brief, args.k, args.mode), 1):
         print(f"{i:>2}. {titles.get(h.channel_id, h.channel_id):<40} rrf={h.score:.4f} "
               f"bm25#{h.bm25_rank} dense#{h.dense_rank}")

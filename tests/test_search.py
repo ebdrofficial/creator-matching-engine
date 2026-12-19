@@ -131,3 +131,19 @@ def test_bm25_term_saturation():
     s = dict(idx.search("halal"))
     assert s["many"] > s["one"]
     assert s["many"] < 5 * s["one"]  # saturates; not linear in term frequency
+
+
+def test_video_embeddings_are_cached(tmp_path):
+
+    class Counting(HashingEmbedder):
+        calls = 0
+
+        def embed_documents(self, texts):
+            Counting.calls += len(texts)
+            return super().embed_documents(texts)
+
+    engine = storage.get_engine(f"sqlite:///{tmp_path}/c.db")
+    seed(engine)
+    build_searcher(engine, Counting(), now=NOW)
+    build_searcher(engine, Counting(), now=NOW)
+    assert Counting.calls == 9  # second build embedded nothing new

@@ -35,6 +35,30 @@ def load_corpus(engine: Engine) -> tuple[list[Creator], dict[str, list[Video]]]:
     return creators, videos
 
 
+def cached_video_embeddings(
+    engine: Engine, embedder: Embedder, videos: list[Video], batch: int = 256
+) -> dict[str, np.ndarray]:
+    """Embeds only videos not seen before for this model; the rest come from the cache."""
+    t = storage.video_embedding
+    with engine.connect() as conn:
+        cache = {
+            r.video_id: np.frombuffer(r.vector, np.float32)
+            for r in conn.execute(select(t.c.video_id, t.c.vector).where(t.c.model == embedder.name))
+        }
+    todo = [v for v in videos if v.video_id not in cache]
+    for i in range(0, len(todo), batch):
+        chunk = todo[i : i + batch]
+        vecs = embedder.embed_documents([video_text(v) for v in chunk])
+        with engine.begin() as conn:
+            conn.execute(t.insert(), [
+                {"video_id": v.video_id, "model": embedder.name, "vector": vec.tobytes()}
+                for v, vec in zip(chunk, vecs)
+            ])
+        cache.update({v.video_id: vec for v, vec in zip(chunk, vecs)})
+        log.info("embedded %d/%d new videos", min(i + batch, len(todo)), len(todo))
+    return cache
+
+
 def build_searcher(
     engine: Engine, embedder: Embedder, dense: DenseIndex | None = None,
     half_life_days: float = 180, now: datetime | None = None,
@@ -42,10 +66,12 @@ def build_searcher(
     now = now or datetime.now(UTC)
     creators, videos = load_corpus(engine)
     creators = [c for c in creators if videos.get(c.channel_id)]
+    all_videos = [v for c in creators for v in videos[c.channel_id]]
+    cache = cached_video_embeddings(engine, embedder, all_videos)
     ids, profiles, docs = [], [], []
     for c in creators:
         vids = videos[c.channel_id]
-        vecs = embedder.embed_documents([video_text(v) for v in vids])
+        vecs = np.stack([cache[v.video_id] for v in vids])
         profiles.append(pool_profile(vecs, [v.published_at for v in vids], now, half_life_days))
         ids.append(c.channel_id)
         docs.append(creator_document(c, vids))
