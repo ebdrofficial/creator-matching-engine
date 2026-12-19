@@ -58,14 +58,21 @@ def pool(briefs: Sequence[Brief], systems: dict[str, Ranker], depth: int = 20) -
 
 
 def per_brief_scores(
-    briefs: Sequence[Brief], qrels: dict[str, dict[str, float]], ranker: Ranker
+    briefs: Sequence[Brief], qrels: dict[str, dict[str, float]], ranker: Ranker,
+    condensed: bool = False,
 ) -> dict[str, np.ndarray]:
+    """Per-brief metrics. With condensed=True, unjudged items are dropped from each ranking
+    before scoring (Sakai, SIGIR 2007). This is needed when a system (e.g. a re-ranker)
+    can surface candidates outside the labelled pool, which would otherwise count as
+    non-relevant and unfairly penalise it."""
     # Briefs with no relevant candidate at all carry no signal (every system scores 0),
     # so they are excluded, as in standard TREC practice.
     judged = [b for b in briefs if any(g > 0 for g in qrels.get(b.id, {}).values())]
     out: dict[str, list[float]] = {m: [] for m in METRICS}
     for b in judged:
         ranking = ranker(b.text)
+        if condensed:
+            ranking = [d for d in ranking if d in qrels[b.id]]
         for m, fn in METRICS.items():
             out[m].append(fn(ranking, qrels[b.id]))
     return {m: np.array(v) for m, v in out.items()}

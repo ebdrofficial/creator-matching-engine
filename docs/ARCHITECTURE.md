@@ -24,8 +24,8 @@
 
 ## 4. Re-ranking (`creator_match.ranking`)
 
-- **Stage 1:** a cross-encoder (`cross-encoder/ms-marco-MiniLM-L-6-v2`, later fine-tuned on our judgements) scores the top 100 brief–creator pairs.
-- **Stage 2:** a LightGBM `lambdarank` model over [cross-encoder score, RRF score, dense cosine, BM25, engagement, growth, authenticity, safety]. Trained and validated with grouped k-fold by brief so there's no leakage.
+- **Stage 1:** a cross-encoder (`BAAI/bge-reranker-base` on ONNX) scores the top 50 brief–creator pairs. Each creator is represented by title, bio and recent video titles.
+- **Stage 2:** a LightGBM `lambdarank` model over query features (RRF score, BM25 and dense reciprocal ranks, dense cosine, cross-encoder score) and creator features (log subscribers, log median views, engagement rate, views per subscriber, Shorts share, uploads in 90 days, shop/brand score, first-person bio language, UK flag). Trained only on judged pairs and validated with grouped 5-fold CV by brief, so there's no leakage.
 - **Explanations:** the top contributing features per result (SHAP), plus the transcript snippets that best match the brief.
 
 ## 5. Brand safety and values fit (`creator_match.safety`)
