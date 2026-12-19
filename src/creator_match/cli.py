@@ -33,7 +33,15 @@ def main() -> None:
         e.add_argument("--qrels", type=Path, default=Path("evalset/judgements.csv"))
         e.add_argument("--depth", type=int, default=20)
         e.add_argument("--db", default=settings.database_url)
+    r = sub.add_parser("rerank-eval", help="evaluate cross-encoder and LambdaMART re-ranking")
+    r.add_argument("--briefs", type=Path, default=Path("evalset/briefs.jsonl"))
+    r.add_argument("--qrels", type=Path, default=Path("evalset/judgements.csv"))
+    r.add_argument("--ce-model", default="BAAI/bge-reranker-base")
+    r.add_argument("--depth", type=int, default=50)
+    r.add_argument("--db", default=settings.database_url)
     args = p.parse_args()
+    if args.cmd == "rerank-eval":
+        return _rerank_eval(args)
     if args.cmd == "search":
         return _search(args)
     if args.cmd in ("pool", "eval"):
@@ -87,6 +95,67 @@ def _eval(args) -> None:
     n = len(next(iter(results.values()))["MRR"])
     print(f"{n} briefs with at least one relevant creator")
     print(harness.report(results, baseline="bm25"))
+
+
+def _rerank_eval(args) -> None:
+    from collections import defaultdict
+
+    from sqlalchemy import select
+
+    from creator_match import storage
+    from creator_match.eval import harness
+    from creator_match.ranking.cross_encoder import CrossEncoder
+    from creator_match.ranking.features import FEATURE_NAMES, compute_creator_features
+    from creator_match.ranking.ltr import LTRModel, grouped_cv_rankings
+    from creator_match.ranking.pipeline import ALL_FEATURES, build_candidates, rerank_document
+
+    engine, searcher = _build(args.db)
+    briefs = harness.load_briefs(args.briefs)
+    qrels = harness.load_qrels(args.qrels)
+    feats = compute_creator_features(engine)
+    v = storage.video
+    titles = defaultdict(list)
+    with engine.connect() as conn:
+        for cid, t in conn.execute(select(v.c.channel_id, v.c.title)
+                                   .order_by(v.c.published_at.desc())):
+            titles[cid].append(t)
+        docs = {cid: rerank_document(t, d, titles[cid]) for cid, t, d in conn.execute(
+            select(storage.creator.c.channel_id, storage.creator.c.title,
+                   storage.creator.c.description))}
+    cands = build_candidates(searcher, briefs, feats, docs, CrossEncoder(args.ce_model),
+                             qrels, args.depth)
+
+    def by_feature(name):
+        out = defaultdict(list)
+        for c in cands:
+            out[c.brief_id].append(c)
+        return {b: [c.channel_id for c in sorted(cs, key=lambda c: -c.feats[name])]
+                for b, cs in out.items()}
+
+    systems = {
+        "hybrid": by_feature("rrf"),
+        "hybrid + cross-encoder": by_feature("ce"),
+        "LambdaMART (no CE)": grouped_cv_rankings(
+            cands, [f for f in ALL_FEATURES if f != "ce"]),
+        "LambdaMART (full)": grouped_cv_rankings(cands, ALL_FEATURES),
+        "LambdaMART (query feats only)": grouped_cv_rankings(
+            cands, [f for f in ALL_FEATURES if f not in FEATURE_NAMES]),
+    }
+    text_by_id = {b.id: b.text for b in briefs}
+    for condensed in (False, True):
+        results = {}
+        for name, ranking in systems.items():
+            by_text = {text_by_id[b]: r for b, r in ranking.items()}
+            results[name] = harness.per_brief_scores(
+                briefs, qrels, lambda t, m=by_text: m[t], condensed=condensed)
+        print("\n### " + ("Condensed (judged only)" if condensed else "Standard (unjudged = 0)"))
+        print(harness.report(results, baseline="hybrid"))
+    full = LTRModel(ALL_FEATURES).fit(cands)
+    print("\nFeature importance (gain share, model trained on all briefs):")
+    for f, g in full.importance().items():
+        print(f"  {f:<18} {g:.3f}")
+    judged = sum(c.grade is not None for c in cands)
+    print(f"\n{len(cands)} candidates, {judged} judged ({judged / len(cands):.0%})")
 
 
 def _search(args) -> None:

@@ -48,3 +48,10 @@ def test_briefs_without_relevant_items_are_excluded():
     scores = harness.per_brief_scores(
         BRIEFS, {"b1": {"a": 3}, "b2": {"c": 0}}, lambda t: ["a"])
     assert len(scores["MRR"]) == 1
+
+
+def test_condensed_drops_unjudged():
+    q = {"b1": {"a": 3, "b": 0}}
+    std = harness.per_brief_scores(BRIEFS[:1], q, lambda t: ["new", "a"])
+    cond = harness.per_brief_scores(BRIEFS[:1], q, lambda t: ["new", "a"], condensed=True)
+    assert std["MRR"][0] == 0.5 and cond["MRR"][0] == 1.0
