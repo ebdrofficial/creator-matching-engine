@@ -19,10 +19,8 @@ dependencies = [
 
 [project.optional-dependencies]
 ml = [
-  "sentence-transformers>=3.0",
-  "open-clip-torch>=2.24",
+  "fastembed>=0.4",
   "lightgbm>=4.3",
-  "rank-bm25>=0.2",
   "shap>=0.45",
 ]
 db = ["psycopg[binary]>=3.1", "pgvector>=0.3"]
@@ -42,3 +40,5 @@ src = ["src"]
 pythonpath = ["src", "tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = ["slow: downloads real models (run with -m slow)"]
+addopts = "-m 'not slow'"

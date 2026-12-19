@@ -40,19 +40,22 @@ Full design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Tech stack
 
-Python 3.11 · FastAPI · PostgreSQL + pgvector · sentence-transformers · open_clip · LightGBM · pytest · Docker · GitHub Actions
+Python 3.11 · FastAPI · PostgreSQL + pgvector (HNSW) · BGE embeddings on ONNX Runtime (fastembed) · BM25 (own implementation) · LightGBM · pytest · Docker · GitHub Actions
 
 ## Getting started
 
 ```bash
 cp .env.example .env            # add your YouTube Data API key
 docker compose up -d db         # Postgres with pgvector
-pip install -e ".[dev]"
+pip install -e ".[dev,db,ml]"
 pytest
 uvicorn creator_match.api.app:app --reload
 
 # collect creators (stays inside the free 10,000 units/day)
 cme crawl --seeds seeds.txt --query "modest fashion uk"
+
+# search
+cme search "modest-fashion brand, Ramadan collection, UK audience" --mode hybrid
 ```
 
 ## Results

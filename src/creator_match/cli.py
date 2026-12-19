@@ -21,7 +21,14 @@ def main() -> None:
     c.add_argument("--videos", type=int, default=30)
     c.add_argument("--quota", type=int, default=settings.youtube_daily_quota)
     c.add_argument("--db", default=settings.database_url)
+    s = sub.add_parser("search", help="search creators for a brief")
+    s.add_argument("brief")
+    s.add_argument("-k", type=int, default=10)
+    s.add_argument("--mode", choices=["hybrid", "dense", "bm25"], default="hybrid")
+    s.add_argument("--db", default=settings.database_url)
     args = p.parse_args()
+    if args.cmd == "search":
+        return _search(args)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
     async def run():
@@ -34,6 +41,25 @@ def main() -> None:
         print(report)
 
     asyncio.run(run())
+
+
+def _search(args) -> None:
+    from sqlalchemy import select
+
+    from creator_match import storage
+    from creator_match.features.build import build_searcher
+    from creator_match.features.embedder import FastEmbedder
+    from creator_match.retrieval.dense import PgVectorIndex
+
+    engine = get_engine(args.db)
+    emb = FastEmbedder(settings.text_model)
+    dense = PgVectorIndex(engine, emb.dim, emb.name) if args.db.startswith("postgres") else None
+    searcher = build_searcher(engine, emb, dense, settings.half_life_days)
+    with engine.connect() as conn:
+        titles = dict(conn.execute(select(storage.creator.c.channel_id, storage.creator.c.title)))
+    for i, h in enumerate(searcher.search(args.brief, args.k, args.mode), 1):
+        print(f"{i:>2}. {titles.get(h.channel_id, h.channel_id):<40} rrf={h.score:.4f} "
+              f"bm25#{h.bm25_rank} dense#{h.dense_rank}")
 
 
 if __name__ == "__main__":

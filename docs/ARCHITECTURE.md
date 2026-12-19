@@ -10,14 +10,14 @@
 
 ## 2. Representation (`creator_match.features`)
 
-- **Text:** `BAAI/bge-small-en-v1.5` (or `e5-base`) over chunked transcript + title + description. Chunks are mean-pooled per video.
+- **Text:** `BAAI/bge-small-en-v1.5` (384-d) run on ONNX Runtime through fastembed, CPU-only and free. Each video's title, trimmed description and tags are embedded as a document. Briefs get BGE's query instruction prefix (asymmetric retrieval).
 - **Image:** OpenCLIP ViT-B/32 over thumbnails.
 - **Creator profile:** recency-weighted pooling of video embeddings (half-life `τ` tuned on the eval set). Text and image vectors are stored separately so their weight can be tuned at query time.
 - **Structured features:** median views/subscriber, engagement rate, upload cadence, 30/90-day growth slope, audience country mix (from comment language as a proxy), safety scores, authenticity score.
 
 ## 3. Retrieval (`creator_match.retrieval`)
 
-- **Sparse:** BM25 over the concatenated creator corpus (Postgres full-text search or `rank_bm25`).
+- **Sparse:** BM25 implemented from scratch (`retrieval/bm25.py`) with an inverted index and Lucene's always-positive IDF. Library BM25Okapi gives zero or negative IDF to terms in half the corpus, which breaks small corpora.
 - **Dense:** the brief is embedded with the same text encoder and a CLIP text tower, then searched with an HNSW index in pgvector.
 - **Fusion:** Reciprocal Rank Fusion, `score(d) = Σ_i w_i / (k + rank_i(d))`. Implemented in `retrieval/fusion.py`, with k and weights tuned on the eval set.
 - **Hard filters:** country, size band, language, safety policy (applied before ranking).
