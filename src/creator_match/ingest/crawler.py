@@ -9,6 +9,7 @@ import logging
 import re
 from dataclasses import dataclass
 
+import httpx
 from sqlalchemy.engine import Engine
 
 from creator_match import storage
@@ -71,7 +72,14 @@ async def crawl(
             async with sem:
                 if not c.uploads_playlist:
                     return 0
-                vids = [v async for v in client.upload_ids(c.uploads_playlist, videos_per_creator)]
+                try:
+                    vids = [v async for v in client.upload_ids(c.uploads_playlist,
+                                                               videos_per_creator)]
+                except httpx.HTTPStatusError as e:
+                    if e.response.status_code != 404:  # 404 = channel has no public uploads
+                        raise
+                    log.info("skipping %s: no uploads playlist", c.channel_id)
+                    return 0
                 videos = await client.videos(vids)
                 storage.save_videos(engine, videos)
                 return len(videos)

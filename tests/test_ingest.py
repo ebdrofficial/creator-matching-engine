@@ -90,3 +90,10 @@ async def test_key_sent_in_header_not_url():
     await c.channels([IDS[0]])
     assert seen[0].headers["X-goog-api-key"] == "secret"
     assert "secret" not in str(seen[0].url)
+
+
+async def test_channel_without_uploads_is_skipped(tmp_path, monkeypatch):
+    monkeypatch.setitem(CHANNELS[IDS[1]], "videos", [])
+    engine = storage.get_engine(f"sqlite:///{tmp_path}/t.db")
+    report = await crawl(make_client(), engine, IDS, videos_per_creator=5)
+    assert report.creators == 3 and report.videos == 10
