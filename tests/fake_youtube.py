@@ -34,6 +34,8 @@ def handler(request: httpx.Request, calls: list | None = None) -> httpx.Response
         return httpx.Response(200, json={"items": items})
     if path == "playlistItems":
         cid = "UC" + q["playlistId"][2:]
+        if not CHANNELS[cid]["videos"]:
+            return httpx.Response(404)
         vids = CHANNELS[cid]["videos"]
         start = int(q.get("pageToken", 0))
         n = int(q["maxResults"])
