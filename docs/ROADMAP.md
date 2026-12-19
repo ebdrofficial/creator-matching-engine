@@ -3,9 +3,9 @@
 Each milestone ends with something demoable and a row in the README results table.
 
 - [x] **M0: Scaffold.** Repo, architecture, package layout, CI, RRF + IR metrics with tests.
-- [ ] **M1: Ingestion.** Async YouTube crawler with rate limiting and a quota budget, Postgres schema, about 300 seed creators. *(Code and tests done. First real crawl waits on the API key.)*
-- [ ] **M2: Embeddings + hybrid search.** Text embeddings, BM25, pgvector HNSW, RRF, a `/search` endpoint. *(Code and tests done. Runs on real data after the first crawl. Thumbnail (CLIP) embeddings follow once real data is in.)*
-- [ ] **M3: Eval set + baselines.** Label briefs, then BM25, dense and hybrid (RRF) numbers. *(30 briefs, pooling, bootstrap CIs and paired significance tests done. Waiting on data and labels.)*
+- [x] **M1: Ingestion.** Async YouTube crawler with rate limiting and a quota budget, Postgres schema, about 300 seed creators. *(1,425 channels, 27k videos.)*
+- [x] **M2: Embeddings + hybrid search.** Text embeddings, BM25, pgvector HNSW, RRF, a `/search` endpoint. *(Thumbnail (CLIP) embeddings deferred.)*
+- [x] **M3: Eval set + baselines.** Label briefs, then BM25, dense and hybrid (RRF) numbers. *(Hybrid NDCG@10 0.552 vs BM25 0.435, p = 0.001.)*
 - [ ] **M4: Re-ranking.** Cross-encoder, then LambdaMART with grouped CV and SHAP explanations.
 - [ ] **M5: Brand safety.** Policy YAML, zero-shot NLI, then a distilled classifier.
 - [ ] **M6: Authenticity.** Engagement anomaly model, change-point detection, bot-comment classifier.
