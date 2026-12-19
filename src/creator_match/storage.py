@@ -11,6 +11,7 @@ from sqlalchemy import (
     Column,
     DateTime,
     ForeignKey,
+    LargeBinary,
     MetaData,
     String,
     Table,
@@ -61,6 +62,14 @@ video_stats = Table(
     Column("view_count", BigInteger),
     Column("like_count", BigInteger),
     Column("comment_count", BigInteger),
+)
+
+
+video_embedding = Table(
+    "video_embedding", metadata,
+    Column("video_id", ForeignKey("video.video_id"), primary_key=True),
+    Column("model", String, primary_key=True),
+    Column("vector", LargeBinary, nullable=False),  # float32 bytes
 )
 
 
